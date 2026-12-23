@@ -23,6 +23,8 @@
 
 ### 🚀 Experimente o Squad ADS online!
 
+> O link abaixo abre a versão antiga, sem banco de dados. Para a versão com API, veja [Como Executar](#-como-executar).
+
 [![ACESSAR SISTEMA](https://img.shields.io/badge/ACESSAR_SISTEMA_SQUAD_ADS-38BDF8?style=for-the-badge&logo=githubpages&logoColor=white)](https://pereiralp.github.io/squadads-iluminacao-inteligente/)
 
 **🔗 [Clique aqui para acessar o sistema](https://pereiralp.github.io/squadads-iluminacao-inteligente/)**
@@ -47,7 +49,7 @@ O projeto utiliza uma interface web moderna, responsiva e interativa, com dashbo
 
 Desenvolver uma solução tecnológica que demonstre como a automação, a análise de dados e a utilização de energias renováveis podem tornar a infraestrutura urbana mais eficiente, sustentável e inteligente.
 
-> ⚠️ **Aviso:** este é um protótipo acadêmico. Os postes, sensores, chamados e indicadores energéticos utilizam dados simulados, armazenados localmente no navegador.
+> ⚠️ **Aviso:** este é um protótipo acadêmico. Os dados são fictícios. Usuários, postes e chamados ficam no banco de dados; sensores e indicadores de energia são simulados.
 
 ---
 
@@ -240,11 +242,11 @@ As personas são utilizadas para representar os usuários durante o desenvolvime
 | **Leaflet.js** | Mapas interativos |
 | **CARTO / OpenStreetMap** | Serviços cartográficos |
 | **Chart.js** | Gráficos de desempenho |
-| **localStorage** | Armazenamento local dos dados |
+| **NestJS + TypeScript** | API, login e regras de chamados |
+| **PostgreSQL** | Banco de dados |
+| **Docker Compose** | Sobe banco, API e site juntos |
 | **GitHub** | Versionamento do projeto |
-| **GitHub Pages** | Hospedagem estática |
-
-O projeto utiliza tecnologias web e funciona sem necessidade de um backend próprio.
+| **GitHub Pages** | Hospeda a versão antiga, só com dados no navegador |
 
 ---
 
@@ -252,78 +254,52 @@ O projeto utiliza tecnologias web e funciona sem necessidade de um backend próp
 
 ```text
 squadads-iluminacao-inteligente/
-│
-├── index.html
-│
-├── css/
-│   └── estilo.css
-│
+├── index.html            telas
+├── css/  assets/         visual
 ├── js/
-│   └── script.js
-│
-└── README.md
+│   ├── main.js           login, navegação e atualização automática
+│   ├── api.js            única parte que fala com o servidor
+│   ├── estado.js         dados carregados em memória
+│   ├── telas.js          desenha as telas
+│   ├── acoes.js          o que cada botão faz
+│   ├── mapa.js           mapa e filtros
+│   ├── energia.js        gráficos simulados
+│   └── relatorios.js     exportações
+├── api/                  API NestJS e migrations do banco
+├── infra/nginx.conf      servidor do site
+└── docker-compose.yml    sobe tudo junto
 ```
-
-**Organização dos arquivos:**
-
-- `index.html`: estrutura das telas e componentes.
-- `css/estilo.css`: estilos, responsividade e layout.
-- `js/script.js`: navegação, dados simulados e interações.
-- `README.md`: documentação do projeto.
 
 ---
 
 ## 💻 Como Executar
 
-### 🌐 Opção 1 — Acessar Online
+Requer apenas **Git** e **Docker Desktop** aberto. Não é preciso instalar Node nem PostgreSQL.
 
-O sistema está disponível para demonstração pelo GitHub Pages.
-
-**👉 [ABRIR SQUAD ADS](https://pereiralp.github.io/squadads-iluminacao-inteligente/)**
-
-### 💻 Opção 2 — Executar Localmente
-
-**1. Clone o repositório:**
+**1. Baixe a branch:**
 
 ```bash
-git clone https://github.com/pereiralp/squadads-iluminacao-inteligente.git
-```
-
-**2. Abra a pasta do projeto:**
-
-```bash
+git clone -b feat/api-banco-docker https://github.com/pereiralp/squadads-iluminacao-inteligente.git
 cd squadads-iluminacao-inteligente
 ```
 
-**3. Abra o projeto no Visual Studio Code.**
+Já tem o projeto? `git fetch` e depois `git switch feat/api-banco-docker`.
 
-**4. Instale a extensão Live Server.**
-
-**5. Clique com o botão direito em `index.html` e selecione `Open with Live Server`.**
-
-O sistema será aberto no navegador.
-
-> É recomendável manter a conexão com a internet para carregar as bibliotecas e os serviços de mapas.
-
----
-
-### 🐳 Opção 3 — API e banco com Docker
-
-Requer apenas Git e Docker Desktop aberto.
+**2. Suba tudo** (a primeira vez demora mais, porque baixa as imagens):
 
 ```bash
 docker compose up --build
 ```
+
+**3. Abra http://localhost:8080** e entre com um dos usuários da seção [Acesso Demonstrativo](#-acesso-demonstrativo).
+
+Depois de um `git pull`, rode `docker compose down` e o comando acima de novo. Os dados são mantidos e a estrutura do banco é atualizada sozinha.
 
 | Endereço | O que é |
 |---|---|
 | http://localhost:8080 | Site |
 | http://localhost:3000/api/docs | Documentação interativa da API |
 | `localhost:5432` | PostgreSQL (usuário, senha e banco: `firefly`) |
-
-Usuários da API: `carlos@firefly.local` (gestor), `rafael@firefly.local` e `equipe@firefly.local` (técnicos). Senha: `demo123`.
-
-> 🚧 **Em construção:** o site ainda usa o `localStorage`. A ligação das telas com a API é a próxima etapa.
 
 **Banco de dados:** cada pessoa tem o seu, na própria máquina. O que o time compartilha pelo Git é a estrutura, em `api/src/banco/migrations`. Para mudar uma tabela, crie uma nova migration, registre-a em `data-source.ts` e atualize a entidade. Nunca edite uma migration já enviada.
 
@@ -338,6 +314,12 @@ npm run test:api          # testa a API em execução (cria chamados no banco)
 
 Para mudar senha, portas ou abrir na rede local, copie `.env.example` para `.env`.
 
+**Problemas comuns:**
+
+- `port is already allocated`: outro programa usa a porta. Mude `SITE_PORTA`, `API_PORTA` ou `BANCO_PORTA` no `.env`.
+- `failed to connect to the docker API`: abra o Docker Desktop e espere ele iniciar.
+- `failed to execute bake` no Git Bash: use o PowerShell.
+
 **Organização da API** (`api/src/modules`):
 
 - `identidade`: usuários, login e permissões.
@@ -348,18 +330,19 @@ Para mudar senha, portas ou abrir na rede local, copie `.env.example` para `.env
 
 ## 🔐 Acesso Demonstrativo
 
-| Perfil | Persona | Senha |
+| Perfil | E-mail | Senha |
 |---|---|---|
-| 👨‍💼 Gestor | Carlos Mendes | `demo123` |
-| 👨‍🔧 Técnico | Rafael Souza | `demo123` |
+| 👨‍💼 Gestor (Carlos Mendes) | `carlos@firefly.local` | `demo123` |
+| 👨‍🔧 Técnico (Rafael Souza) | `rafael@firefly.local` | `demo123` |
+| 👷 Técnico (Equipe de campo) | `equipe@firefly.local` | `demo123` |
 
-> 🔒 O login é demonstrativo e não deve ser considerado um sistema de autenticação seguro para produção.
+> 🔒 A senha é pública. Antes de abrir o sistema para outras pessoas, defina outra em `SENHA_DEMO` no `.env`. Ela só vale na criação do banco.
 
 ---
 
 ## 🧪 Como Testar o Sistema
 
-1. Acesse o sistema online.
+1. Suba o sistema com Docker e abra http://localhost:8080.
 2. Entre com o perfil de gestor.
 3. Explore os indicadores do Dashboard.
 4. Abra o módulo Monitoramento.
@@ -367,15 +350,13 @@ Para mudar senha, portas ou abrir na rede local, copie `.env.example` para `.env
 6. Utilize a opção de simular falhas.
 7. Acesse a aba Manutenção.
 8. Aprove e atribua um chamado.
-9. Entre no sistema como técnico.
+9. Em uma janela anônima, entre como o técnico escolhido.
 10. Inicie o atendimento.
 11. Preencha o checklist.
 12. Finalize o chamado.
 13. Consulte os relatórios e indicadores energéticos.
 
-Os dados demonstrativos ficam armazenados no `localStorage` do navegador.
-
-O botão **Reiniciar demo** permite restaurar as informações iniciais.
+As telas se atualizam sozinhas a cada 5 segundos. Para voltar aos dados iniciais, rode `docker compose down -v` (apaga o banco) e suba de novo.
 
 ---
 
@@ -399,13 +380,12 @@ Esses recursos permitem testar diferentes cenários sem modificar os dados de um
 Por se tratar de um projeto acadêmico, existem algumas limitações:
 
 - Não há integração com sensores IoT físicos.
-- Não existe autenticação real de usuários.
-- Não há banco de dados centralizado.
-- Os dados ficam armazenados no navegador atual.
+- Não há cadastro de usuários nem troca de senha pela tela.
+- Cada instalação tem o próprio banco.
 - As posições dos postes são aproximadas.
 - Os indicadores energéticos são simulados.
 - O carregamento do mapa depende de serviços externos.
-- Não existe sincronização entre dispositivos.
+- Não está hospedado: funciona onde o Docker estiver rodando.
 
 Essas limitações não impedem a utilização do sistema como protótipo de demonstração.
 
@@ -416,8 +396,8 @@ Essas limitações não impedem a utilização do sistema como protótipo de dem
 O Squad ADS poderá evoluir com:
 
 - 🔌 Integração com sensores IoT reais.
-- 🗄️ Banco de dados centralizado.
-- 🔐 Autenticação segura.
+- 🗄️ Hospedagem da API e do banco.
+- 🔐 Cadastro de usuários e recuperação de senha.
 - 📍 Cadastro oficial de postes e usuários.
 - ⚡ Monitoramento em tempo real.
 - 🛣️ Rotas de atendimento e geolocalização.

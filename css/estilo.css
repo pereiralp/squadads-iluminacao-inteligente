@@ -1154,6 +1154,7 @@ select:focus-visible {
   color: #f5fbff;
   font-size: 15px;
 }
+.actions select,
 .toolbar select,
 .toolbar input,
 .toolbar textarea {
@@ -2438,6 +2439,16 @@ body:has(.map-expanded) .squad-offline-label {
     0 0 0 4px #efc54d51,
     0 0 12px #ffca56;
 }
+.squad-post-dot.manutencao {
+  background: #e9843d;
+  border-color: #ffe3cc;
+  box-shadow: 0 0 0 4px #e9843d51;
+}
+.squad-post-dot.offline {
+  background: #8a97a5;
+  border-color: #e4e9ee;
+  box-shadow: 0 0 0 4px #8a97a551;
+}
 .squad-post-dot.falha {
   background: #f06575;
   border-color: #ffe2e6;
@@ -2500,7 +2511,7 @@ body:has(.map-expanded) .squad-offline-label {
 }
 
 .status.aguardando { color: #ffd166; }
-.status.pendente-de-peça { color: #f4a261; }
+.status.pendente-peca { color: #f4a261; }
 .status.rejeitado,
 .status.cancelado { color: #a9b4c2; }
 .status.manutencao { color: #e9a84d; }

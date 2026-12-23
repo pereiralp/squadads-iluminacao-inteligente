@@ -2,12 +2,12 @@
 <html lang="pt-BR">
   <head>
     <link rel="stylesheet" href="css/estilo.css" />
-    <!-- Projeto acadêmico Firefly: arquivo único, dados demonstrativos em localStorage. -->
-    <!-- Versão com MapLibre GL JS + OpenFreeMap (ruas vetoriais), sem mapa raster sobreposto. -->
+    <!-- Projeto acadêmico Firefly. Postes e chamados vêm da API; energia é simulada. -->
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
+    <link rel="icon" href="assets/firefly/icone-app.png" />
     <title>Firefly | Central de Iluminação Inteligente</title>
-    <!-- MapLibre GL JS: renderização de mapas vetoriais com ruas e bairros. -->
+    <!-- Leaflet: mapas interativos. -->
     <link
       rel="stylesheet"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
@@ -17,7 +17,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
   </head>
   <body>
-    <!-- Login, sidebar e abas existentes mantidos da versão original. -->
     <div class="login" id="login">
       <div class="login-card">
         <div class="logo login-logo">
@@ -25,21 +24,26 @@
         </div>
         <h1>Plataforma de Iluminação Inteligente</h1>
         <div class="muted">Iluminação inteligente • Viçosa — MG<br />Tecnologia que conecta a cidade</div>
-        <label class="field"
-          >Perfil<select id="loginRole">
-            <option value="gestor">Carlos Mendes —  Gestor</option>
-            <option value="tecnico">Rafael Souza —  Técnico</option>
-          </select></label
-        ><label class="field"
-          >Senha demonstrativa<input
-            id="password"
-            placeholder="Digite demo123"
-            type="password" /></label
-        ><button class="btn" id="loginBtn" style="width: 100%">
-          Entrar no sistema
-        </button>
-        <p class="muted">Senha para ambos os perfis: <b>demo123</b></p>
-        <p class="muted">Demonstração local, sem autenticação de servidor.</p>
+        <form id="loginForm">
+          <label class="field"
+            >E-mail<input
+              id="loginEmail"
+              type="email"
+              autocomplete="username"
+              placeholder="voce@firefly.local"
+              required
+          /></label>
+          <label class="field"
+            >Senha<input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              required
+          /></label>
+          <button class="btn" id="loginBtn" type="submit" style="width: 100%">
+            Entrar no sistema
+          </button>
+        </form>
       </div>
     </div>
     <div class="layout hidden" id="app">
@@ -69,9 +73,7 @@
           <div id="userLabel"></div>
           <button class="btn alt small" id="logoutBtn" style="margin-top: 12px">
             Sair</button
-          ><button class="btn alt small" id="resetBtn" style="margin-top: 8px">
-            Reiniciar demo
-          </button>
+          >
         </div>
       </aside>
       <main class="main">
@@ -95,7 +97,7 @@
               ♧<i id="alertDot"></i>
             </button>
             <div class="profile">
-              <div class="avatar">S</div>
+              <div class="avatar" id="avatar"></div>
               <div>
                 <strong id="headerName">Carlos Mendes</strong
                 ><small id="rolePill">Gestor</small>
@@ -275,8 +277,10 @@
                 <option value="todos">Todos os postes</option>
                 <option value="normal">Normal</option>
                 <option value="atencao">Atenção</option>
-                <option value="falha">Falha</option></select
-              ><button class="btn alt" id="simulate">
+                <option value="falha">Falha</option>
+                <option value="manutencao">Em manutenção</option>
+                <option value="offline">Offline</option></select
+              ><button class="btn alt" data-action="simularFalhaAleatoria">
                 Simular falha aleatória
               </button>
             </div>
@@ -474,9 +478,11 @@
                 <option value="todos">Todos os chamados</option>
                 <option value="aguardando">Aguardando aprovação</option>
                 <option value="aprovado">Aprovados</option>
-                <option value="em atendimento">Em atendimento</option>
-                <option value="pendente de peça">Pendente de peça</option>
-                <option value="resolvido">Resolvidos</option></select
+                <option value="em_atendimento">Em atendimento</option>
+                <option value="pendente_peca">Pendente de peça</option>
+                <option value="resolvido">Resolvidos</option>
+                <option value="rejeitado">Rejeitados</option>
+                <option value="cancelado">Cancelados</option></select
               ><select id="filterPriority">
                 <option value="todos">Todas as prioridades</option>
                 <option value="critica">Crítica</option>
@@ -484,9 +490,9 @@
                 <option value="media">Média</option>
                 <option value="baixa">Baixa</option>
               </select
-              ><button class="btn alt" id="createFailure">
+              ><button class="btn alt" data-action="simularFalhaAleatoria">
                 Gerar falha de teste
-              </button><button class="btn" id="createManualTicket" type="button">Abrir chamado manual</button>
+              </button><select id="manualPost" aria-label="Poste do chamado manual"></select><button class="btn" id="createManualTicket" data-action="abrirChamadoManual" type="button">Abrir chamado manual</button>
             </div>
             <div class="tablewrap" id="ticketsTable"></div>
           </div>
@@ -508,7 +514,7 @@
               <div>Economia estimada<strong>R$ 3.452,18</strong></div>
             </div>
             <p class="muted">
-              Exportação local dos dados de demonstração, sem backend.
+              Exporta os postes e chamados do banco de dados. Consumo, emissões e economia são simulados.
             </p>
             <div id="reportOverview" class="report-overview"></div>
             <div class="actions">
@@ -530,12 +536,13 @@
         </section>
         <section class="section" id="tecnico">
           <div class="mobile">
-            <div class="mobile-head">‹   Ordens do dia — Rafael</div>
+            <div class="mobile-head">‹   <span id="mobileTitle">Ordens do dia</span></div>
             <div class="toolbar" style="padding: 12px">
               <select id="filterMobile">
                 <option value="todos">Todas</option>
                 <option value="aprovado">Novas</option>
-                <option value="em atendimento">Em andamento</option>
+                <option value="em_atendimento">Em andamento</option>
+                <option value="pendente_peca">Pendentes de peça</option>
                 <option value="resolvido">Histórico</option>
               </select>
             </div>
@@ -544,12 +551,11 @@
           </div>
         </section>
         <div class="footer">
-          Firefly • Protótipo funcional em arquivo único • Dados armazenados
-          somente neste navegador
+          Firefly • Protótipo acadêmico • Dados demonstrativos
         </div>
       </main>
     </div>
     <div class="toast hidden" id="toast"></div>
-    <script src="js/script.js"></script>
+    <script type="module" src="js/main.js"></script>
   </body>
 </html>

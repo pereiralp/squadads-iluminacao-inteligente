@@ -43,6 +43,20 @@ test('dados iniciais: 9 postes', async () => {
   assert.equal((await chamar('GET', '/postes', { token: rafael })).dados.length, 9);
 });
 
+test('lista chamados com e sem filtros, conforme o perfil', async () => {
+  const listar = (token, filtro = '') => chamar('GET', `/chamados${filtro}`, { token });
+  const todos = await listar(gestor);
+  assert.equal(todos.status, 200);
+  assert.ok(todos.dados.length >= 5);
+  const altas = await listar(gestor, '?prioridade=alta&status=aguardando');
+  assert.ok(altas.dados.length > 0 && altas.dados.length < todos.dados.length);
+  assert.ok(altas.dados.every((c) => c.prioridade === 'alta' && c.status === 'aguardando'));
+  assert.equal((await listar(gestor, '?status=invalido')).status, 400);
+  const doRafael = await listar(rafael);
+  assert.equal(doRafael.status, 200);
+  assert.ok(doRafael.dados.every((c) => c.tecnicoId === idRafael));
+});
+
 test('valida entrada e registros inexistentes', async () => {
   const abrir = (corpo) => chamar('POST', '/chamados', { token: gestor, corpo });
   assert.equal((await abrir({ posteId: 'abc', problema: '', prioridade: 'x' })).status, 400);
