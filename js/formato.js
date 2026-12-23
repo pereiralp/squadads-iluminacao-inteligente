@@ -25,6 +25,9 @@ export const nomePrioridade = (prioridade) => PRIORIDADES[prioridade] ?? priorid
 export const selo = (status) =>
   `<span class="status ${esc(status.replaceAll("_", "-"))}">${esc(nomeStatus(status))}</span>`;
 
+export const dataHora = (data) =>
+  new Date(data).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
 const ultimoHtml = new WeakMap();
 /** Só mexe na tela se o conteúdo mudou, para não apagar o que a pessoa está preenchendo. */
 export function atualizar(id, html) {

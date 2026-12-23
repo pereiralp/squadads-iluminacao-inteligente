@@ -2,20 +2,28 @@
 import { api } from "./api.js";
 import { carregarDados, estado, postesLivres } from "./estado.js";
 import { $, avisar, nomeStatus } from "./formato.js";
+import { acoesDePostes } from "./postes.js";
 import { desenharTelas } from "./telas.js";
+import { acoesDeUsuarios } from "./usuarios.js";
 
-async function alterar(pedido, mensagem) {
+/** antesDeDesenhar: ajuste opcional no estado, como selecionar o poste recém-criado. */
+export async function alterar(pedido, mensagem, antesDeDesenhar) {
   await pedido;
+  antesDeDesenhar?.();
   await carregarDados();
   desenharTelas();
   avisar(mensagem);
 }
 
-const tecnicoEscolhido = (id) => ({
-  tecnicoId: Number(document.querySelector(`[data-tecnico-de="${id}"]`).value),
+/** O seletor fica ao lado do botão clicado. */
+const tecnicoEscolhido = (botao) => ({
+  tecnicoId: Number(botao.closest(".actions").querySelector("select").value),
 });
 
 export const acoes = {
+  ...acoesDeUsuarios(alterar),
+  ...acoesDePostes(alterar),
+
   simularFalha: (id) => alterar(api.simularFalha(id), "Falha detectada e chamado aberto automaticamente"),
 
   simularFalhaAleatoria() {
@@ -34,8 +42,9 @@ export const acoes = {
       "Chamado manual criado e enviado para aprovação",
     ),
 
-  aprovar: (id) => alterar(api.executar(id, "aprovar", tecnicoEscolhido(id)), "Chamado aprovado e atribuído ao técnico"),
-  reatribuir: (id) => alterar(api.executar(id, "reatribuir", tecnicoEscolhido(id)), "Responsável atualizado"),
+  aprovar: (id, botao) =>
+    alterar(api.executar(id, "aprovar", tecnicoEscolhido(botao)), "Chamado aprovado e atribuído ao técnico"),
+  reatribuir: (id, botao) => alterar(api.executar(id, "reatribuir", tecnicoEscolhido(botao)), "Responsável atualizado"),
   rejeitar: (id) => alterar(api.executar(id, "rejeitar"), "Chamado rejeitado"),
   cancelar: (id) => alterar(api.executar(id, "cancelar"), "Chamado cancelado"),
   iniciar: (id) => alterar(api.executar(id, "iniciar"), "Atendimento iniciado"),

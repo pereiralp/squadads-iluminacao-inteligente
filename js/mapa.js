@@ -580,6 +580,32 @@ export function localizarPoste(id) {
   else $("streetStatus").textContent = "Mapa ainda não carregado.";
 }
 
+let encerrarEscolha = () => {};
+/** Espera um clique no mapa principal. Devolve null se a pessoa cancelar. */
+export function escolherPosicao() {
+  cancelarEscolha();
+  const mapa = mapHandles.mainMap?.instance;
+  if (!mapa) return Promise.resolve(null);
+  const area = mapa.getContainer();
+  area.classList.add("escolhendo-posicao");
+  area.scrollIntoView({ block: "center", behavior: "smooth" });
+  return new Promise((pronto) => {
+    const aoClicar = ({ latlng }) =>
+      encerrarEscolha({ latitude: Number(latlng.lat.toFixed(6)), longitude: Number(latlng.lng.toFixed(6)) });
+    const aoTeclar = (evento) => evento.key === "Escape" && cancelarEscolha();
+    encerrarEscolha = (posicao) => {
+      encerrarEscolha = () => {};
+      area.classList.remove("escolhendo-posicao");
+      mapa.off("click", aoClicar);
+      document.removeEventListener("keydown", aoTeclar);
+      pronto(posicao);
+    };
+    mapa.on("click", aoClicar);
+    document.addEventListener("keydown", aoTeclar);
+  });
+}
+export const cancelarEscolha = () => encerrarEscolha(null);
+
 function definirFiltro(status, busca = $("searchPost").value) {
   mapStatusFilter = status;
   $("searchPost").value = busca;

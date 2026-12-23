@@ -2,6 +2,7 @@
 <html lang="pt-BR">
   <head>
     <link rel="stylesheet" href="css/estilo.css" />
+    <link rel="stylesheet" href="css/gestao.css" />
     <!-- Projeto acadêmico Firefly. Postes e chamados vêm da API; energia é simulada. -->
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1" name="viewport" />
@@ -44,6 +45,19 @@
             Entrar no sistema
           </button>
         </form>
+        <form id="firstPasswordForm" class="hidden">
+            <label class="field"
+              >Senha provisória<input name="senhaAtual" type="password" autocomplete="current-password" required
+            /></label>
+            <label class="field"
+              >Nova senha (mínimo de 8 caracteres)<input name="novaSenha" type="password" minlength="8" maxlength="200" autocomplete="new-password" required
+            /></label>
+            <label class="field"
+              >Repita a nova senha<input name="confirmacao" type="password" autocomplete="new-password" required
+            /></label>
+            <button class="btn" type="submit">Salvar nova senha</button>
+            <button class="btn alt" type="button" id="firstPasswordExit">Voltar</button>
+          </form>
       </div>
     </div>
     <div class="layout hidden" id="app">
@@ -66,7 +80,11 @@
         ><button class="nav" data-page="alertas">
           <span class="nav-icon">♢</span><span>Alertas</span></button
         ><button class="nav" data-page="tecnico">
-          <span class="nav-icon">▣</span><span>App técnico</span>
+          <span class="nav-icon">▣</span><span>App técnico</span></button
+        ><button class="nav" data-page="usuarios">
+          <span class="nav-icon">◍</span><span>Usuários</span></button
+        ><button class="nav" data-page="conta">
+          <span class="nav-icon">◐</span><span>Minha conta</span>
         </button>
         <div class="sidebar-label">PAINEL DA CIDADE</div>
         <div class="sidebottom">
@@ -282,7 +300,7 @@
                 <option value="offline">Offline</option></select
               ><button class="btn alt" data-action="simularFalhaAleatoria">
                 Simular falha aleatória
-              </button>
+              </button><button class="btn" data-action="novoPoste" type="button">Novo poste</button>
             </div>
             <div class="cols">
               <div>
@@ -499,24 +517,19 @@
         </section>
         <section class="section" id="relatorios">
           <div class="toolbar report-toolbar">
-            <label class="field inline-field">Periodo<select id="reportPeriod"><option value="mes">Mes atual</option><option value="anterior">Mes anterior</option><option value="custom">Intervalo demonstrativo</option></select></label>
+            <label class="field inline-field">Período<select id="reportPeriod"><option value="mes">Mês atual</option><option value="anterior">Mês anterior</option><option value="custom">Escolher datas</option></select></label>
+            <span id="reportRange" class="toolbar hidden" style="margin: 0"><input id="reportStart" type="date" aria-label="Data inicial" /> até <input id="reportEnd" type="date" aria-label="Data final" /></span>
           </div>
           <div class="panel">
-            <h2>Relatórios</h2>
-            <div class="detail">
-              <div>Resumo de consumo<strong>2.000 kWh / mês</strong></div>
-              <div>
-                Emissões evitadas<strong>1.250 kg CO₂ (simulado)</strong>
-              </div>
-              <div>
-                Falhas e manutenções<strong id="reportFailures">—</strong>
-              </div>
-              <div>Economia estimada<strong>R$ 3.452,18</strong></div>
-            </div>
-            <p class="muted">
-              Exporta os postes e chamados do banco de dados. Consumo, emissões e economia são simulados.
-            </p>
+            <h2>Relatório de manutenção</h2>
+            <p class="muted">Calculado a partir dos chamados registrados no banco de dados.</p>
             <div id="reportOverview" class="report-overview"></div>
+            <h3>Postes que mais falham</h3>
+            <div class="tablewrap" id="reportPosts"></div>
+            <h3>Por técnico</h3>
+            <div class="tablewrap" id="reportTechs"></div>
+            <h3>Situação dos chamados abertos no período</h3>
+            <div class="tablewrap" id="reportStatus"></div>
             <div class="actions">
               <button class="btn" id="exportJson">Exportar JSON</button
               ><button class="btn alt" id="exportCsv">
@@ -550,11 +563,68 @@
             <div id="mobileDetail"></div>
           </div>
         </section>
+        <section class="section" id="usuarios">
+          <div class="panel">
+            <div class="line-between">
+              <h2>Usuários</h2>
+              <button class="btn" data-action="novoUsuario" type="button">Novo usuário</button>
+            </div>
+            <p class="muted">As senhas não podem ser vistas por ninguém. Se alguém esquecer a sua, defina uma provisória.</p>
+            <div class="tablewrap" id="usersTable"></div>
+          </div>
+        </section>
+        <section class="section" id="conta">
+          <div class="panel conta">
+            <h2 id="accountName"></h2>
+            <p class="muted"><span id="accountEmail"></span> • <span id="accountRole"></span></p>
+            <h3>Trocar senha</h3>
+            <form id="passwordForm">
+            <label class="field"
+              >Senha atual<input name="senhaAtual" type="password" autocomplete="current-password" required
+            /></label>
+            <label class="field"
+              >Nova senha (mínimo de 8 caracteres)<input name="novaSenha" type="password" minlength="8" maxlength="200" autocomplete="new-password" required
+            /></label>
+            <label class="field"
+              >Repita a nova senha<input name="confirmacao" type="password" autocomplete="new-password" required
+            /></label>
+            <button class="btn" type="submit">Salvar nova senha</button>
+          </form>
+          </div>
+        </section>
+        <section class="section" id="chamado">
+          <button class="btn alt small" data-action="voltarDoChamado" type="button">← Voltar</button>
+          <div class="panel" id="ticketHead"></div>
+          <div class="cols">
+            <div class="panel">
+              <h2>Linha do tempo</h2>
+              <ol class="linha-do-tempo" id="ticketTimeline"></ol>
+            </div>
+            <div class="panel" id="ticketForms">
+              <h2>Comentar</h2>
+              <form id="commentForm">
+                <label class="field">Comentário<textarea name="texto" rows="3" maxlength="1000" required></textarea></label>
+                <button class="btn small" type="submit">Publicar</button>
+              </form>
+              <form id="photoForm">
+                <h2>Anexar foto</h2>
+                <label class="field">Momento<select name="momento"><option value="antes">Antes do reparo</option><option value="depois">Depois do reparo</option></select></label>
+                <label class="field">Foto<input name="arquivo" type="file" accept="image/jpeg,image/png,image/webp" required /></label>
+                <button class="btn small" type="submit">Enviar foto</button>
+              </form>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>Fotos do reparo</h2>
+            <div id="ticketPhotos"></div>
+          </div>
+        </section>
         <div class="footer">
           Firefly • Protótipo acadêmico • Dados demonstrativos
         </div>
       </main>
     </div>
+    <dialog id="dialogo"></dialog>
     <div class="toast hidden" id="toast"></div>
     <script type="module" src="js/main.js"></script>
   </body>

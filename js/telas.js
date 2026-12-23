@@ -1,7 +1,9 @@
 /** Desenha cada tela a partir do estado. Não chama a API nem altera dados. */
-import { buscarPoste, ehGestor, estado, estaAtivo, postesLivres } from "./estado.js";
+import { desenharChamado } from "./chamado.js";
+import { buscarPoste, ehGestor, estado, estaAtivo, postesLivres, tecnicosAtivos } from "./estado.js";
 import { $, atualizar, esc, nomePrioridade, selo } from "./formato.js";
 import { desenharMapas } from "./mapa.js";
+import { desenharUsuarios } from "./usuarios.js";
 
 const contarPostes = (status) => estado.postes.filter((poste) => poste.status === status).length;
 const contarChamados = (condicao) => estado.chamados.filter(condicao).length;
@@ -17,6 +19,8 @@ export function desenharTelas() {
   appTecnico();
   alertas();
   resumos();
+  desenharUsuarios();
+  desenharChamado();
 }
 
 function painelGeral() {
@@ -56,12 +60,17 @@ function painelGeral() {
 export function detalhePoste() {
   const poste = buscarPoste(estado.posteSelecionado);
   if (!poste) return atualizar("postDetail", "Selecione um poste no mapa.");
-  const simular = ehGestor()
-    ? `<button class="btn small" data-action="simularFalha" data-id="${poste.id}">Simular falha</button>`
+  const botao = (acao, texto, classe = "btn alt small") =>
+    `<button class="${classe}" data-action="${acao}" data-id="${poste.id}">${texto}</button>`;
+  const doGestor = ehGestor()
+    ? botao("simularFalha", "Simular falha", "btn small") +
+      botao("editarPoste", "Editar") +
+      botao("moverPoste", "Mover no mapa") +
+      botao("excluirPoste", "Excluir")
     : "";
   atualizar(
     "postDetail",
-    `<h2>Poste ${poste.id} — ${esc(poste.endereco)}</h2><div class="detail"><div>Status<strong>${selo(poste.status)}</strong></div><div>Ocorrência<strong>${esc(poste.problema || "Nenhuma")}</strong></div><div>Luminosidade<strong>${poste.luminosidade}%</strong></div><div>Comunicação<strong>OK (simulada)</strong></div></div><div class="actions"><button class="btn alt small" data-action="historico" data-id="${poste.id}">Ver histórico</button>${simular}<button class="btn alt small" data-action="localizarPoste" data-id="${poste.id}">📍 Localizar no mapa</button></div>`,
+    `<h2>Poste ${poste.id} — ${esc(poste.endereco)}</h2><div class="detail"><div>Status<strong>${selo(poste.status)}</strong></div><div>Ocorrência<strong>${esc(poste.problema || "Nenhuma")}</strong></div><div>Luminosidade<strong>${poste.luminosidade}%</strong></div><div>Comunicação<strong>OK (simulada)</strong></div></div><div class="actions">${botao("historico", "Ver histórico")}${doGestor}${botao("localizarPoste", "📍 Localizar no mapa")}</div>`,
   );
 }
 
@@ -106,14 +115,14 @@ function opcoesChamadoManual() {
 }
 
 function escolhaTecnico(chamado) {
-  const opcoes = estado.tecnicos.map(
+  const opcoes = tecnicosAtivos().map(
     (tecnico) =>
       `<option value="${tecnico.id}"${tecnico.id === chamado.tecnicoId ? " selected" : ""}>${esc(tecnico.nome)}</option>`,
   );
-  return `<select data-tecnico-de="${chamado.id}" aria-label="Técnico do chamado ${chamado.id}">${opcoes.join("")}</select>`;
+  return `<select aria-label="Técnico do chamado ${chamado.id}">${opcoes.join("") || '<option value="">Nenhum técnico ativo</option>'}</select>`;
 }
 
-function botoesGestor(chamado) {
+export function botoesGestor(chamado) {
   const botao = (acao, texto, classe = "btn alt small") =>
     `<button class="${classe}" data-action="${acao}" data-id="${chamado.id}">${texto}</button>`;
   if (!ehGestor()) return "";
@@ -123,6 +132,7 @@ function botoesGestor(chamado) {
   if (chamado.status === "aprovado") {
     return escolhaTecnico(chamado) + botao("reatribuir", "Reatribuir") + botao("cancelar", "Cancelar");
   }
+  if (estaAtivo(chamado)) return escolhaTecnico(chamado) + botao("reatribuir", "Reatribuir");
   return "";
 }
 
@@ -137,7 +147,7 @@ export function tabelaChamados() {
     )
     .map(
       (chamado) =>
-        `<tr><td>#${chamado.id}</td><td>${chamado.posteId} — ${esc(chamado.poste.endereco)}</td><td>${esc(chamado.problema)}</td><td>${nomePrioridade(chamado.prioridade)}</td><td>${selo(chamado.status)}</td><td>${esc(chamado.tecnico?.nome ?? "A definir")}</td><td><div class="actions">${botoesGestor(chamado)}</div></td></tr>`,
+        `<tr><td><button class="link-chamado" data-action="abrirChamado" data-id="${chamado.id}">#${chamado.id}</button></td><td>${chamado.posteId} — ${esc(chamado.poste.endereco)}</td><td>${esc(chamado.problema)}</td><td>${nomePrioridade(chamado.prioridade)}</td><td>${selo(chamado.status)}</td><td>${esc(chamado.tecnico?.nome ?? "A definir")}</td><td><div class="actions">${botoesGestor(chamado)}</div></td></tr>`,
     );
   atualizar(
     "ticketsTable",
@@ -180,7 +190,7 @@ function detalheOrdem(chamado) {
     pendente_peca: "Aguardando peça ou insumo para continuar.",
     resolvido: `Atendimento concluído. ${chamado.observacao}`,
   }[chamado.status];
-  return `<div class="panel" style="margin:12px"><h2>Atendimento #${chamado.id}</h2><p>Poste ${chamado.posteId} — ${esc(chamado.problema)}</p><p>${selo(chamado.status)} · ${nomePrioridade(chamado.prioridade)}</p>${situacao ? `<p class="notice">${esc(situacao)}</p>` : ""}${ehGestor() ? "" : (etapas[chamado.status]?.() ?? "")}</div>`;
+  return `<div class="panel" style="margin:12px"><h2>Atendimento #${chamado.id}</h2><p>Poste ${chamado.posteId} — ${esc(chamado.problema)}</p><p>${selo(chamado.status)} · ${nomePrioridade(chamado.prioridade)}</p>${situacao ? `<p class="notice">${esc(situacao)}</p>` : ""}${ehGestor() ? "" : (etapas[chamado.status]?.() ?? "")}<p>${botao("abrirChamado", "Fotos e comentários", "btn alt")}</p></div>`;
 }
 
 function alertas() {
@@ -210,16 +220,10 @@ function resumos() {
   const total = estado.postes.length;
   const media = total ? Math.round(estado.postes.reduce((soma, p) => soma + p.luminosidade, 0) / total) : 0;
 
-  $("reportFailures").textContent = `${estado.chamados.length} chamados`;
   quadros("lightingOverview", [
     ["Luminárias normais", contarPostes("normal"), "Monitoramento demonstrativo"],
     ["Necessitam atenção", total - contarPostes("normal"), "Alertas, falhas e manutenções"],
     ["Luminosidade média", `${media}%`, "Indicador estimado"],
-  ]);
-  quadros("reportOverview", [
-    ["Postes cadastrados", total, "Banco de dados"],
-    ["Chamados pendentes", contarChamados(estaAtivo), "Aguardando atendimento ou aprovação"],
-    ["Chamados resolvidos", contarChamados((c) => c.status === "resolvido"), "Atendimentos concluídos"],
   ]);
   quadros("alertOverview", [
     ["Falhas críticas", contarPostes("falha"), "Sinalização vermelha"],

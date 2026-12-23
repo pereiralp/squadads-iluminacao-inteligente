@@ -1,0 +1,134 @@
+/* Telas de usuários, conta, chamado e relatórios. O restante do visual está em estilo.css. */
+dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 26px;
+  color: #f5fbff;
+  background: #0c1b2a;
+  border: 1px solid #2a4961;
+  border-radius: 18px;
+}
+dialog::backdrop {
+  background: rgb(3 9 16 / 72%);
+}
+dialog h2 {
+  margin-top: 0;
+}
+.field select,
+.field textarea,
+dialog input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.field textarea,
+.field input[type="file"] {
+  padding: 10px;
+  color: #f5fbff;
+  font: inherit;
+  background: #0c1b2a;
+  border: 1px solid #2a4961;
+  border-radius: 10px;
+}
+.dialogo-erro {
+  min-height: 1.3em;
+  margin: 10px 0;
+  color: #ff9aa6;
+  font-size: 13px;
+}
+.status.offline {
+  color: #a9b4c2;
+}
+.escolhendo-posicao {
+  cursor: crosshair !important;
+}
+/* O limite do IBGE e os postes deixam o clique chegar ao mapa. */
+.escolhendo-posicao .leaflet-interactive {
+  pointer-events: none !important;
+}
+.conta {
+  max-width: 460px;
+}
+.link-chamado {
+  padding: 0;
+  color: #4ccdf5;
+  font: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Página do chamado */
+.linha-do-tempo {
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+  border-left: 2px solid #2a4961;
+}
+.linha-do-tempo li {
+  position: relative;
+  margin-bottom: 16px;
+  color: #dcebf5;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.linha-do-tempo li::before {
+  position: absolute;
+  top: 5px;
+  left: -24px;
+  width: 10px;
+  height: 10px;
+  background: #a6ff00;
+  border-radius: 50%;
+  content: "";
+}
+.linha-do-tempo .comentario {
+  padding: 10px 14px;
+  background: #0f2639;
+  border-radius: 12px;
+}
+.linha-do-tempo .comentario::before {
+  background: #4ccdf5;
+}
+.linha-do-tempo small {
+  display: block;
+  margin-top: 4px;
+  color: #82a3bb;
+}
+.fotos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.fotos figure {
+  margin: 0;
+}
+.fotos img {
+  width: 100%;
+  min-height: 110px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: #0f2639;
+  border-radius: 12px;
+}
+.fotos figcaption {
+  color: #82a3bb;
+  font-size: 12px;
+}
+
+/* Espaçamento */
+#chamado > .panel,
+#chamado > .cols {
+  margin-top: 14px;
+}
+#ticketHead .actions,
+#ticketTimeline,
+#photoForm,
+#relatorios .panel > .actions {
+  margin-top: 18px;
+}
+#relatorios h3 {
+  margin: 26px 0 8px;
+}
+#reportOverview {
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}

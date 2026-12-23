@@ -1,15 +1,18 @@
 /** Ponto de entrada: login, navegação, cliques e atualização automática. */
-import { acoes } from "./acoes.js";
+import { acoes, alterar } from "./acoes.js";
 import { api, sessao } from "./api.js";
+import { esquecerFotos, iniciarChamado } from "./chamado.js";
+import { fecharDialogo } from "./dialogo.js";
 import { carregarDados, ehGestor, estado, limparEstado } from "./estado.js";
 import { iniciarEnergia, renderEnergyCharts } from "./energia.js";
 import { $, avisar } from "./formato.js";
-import { iniciarMapa, localizarPoste, refreshMapSize } from "./mapa.js";
-import { iniciarRelatorios } from "./relatorios.js";
+import { cancelarEscolha, iniciarMapa, localizarPoste, refreshMapSize } from "./mapa.js";
+import { carregarRelatorio, iniciarRelatorios } from "./relatorios.js";
 import { appTecnico, desenharTelas, detalhePoste, tabelaChamados, tabelaPostes } from "./telas.js";
+import { iniciarFormularioDeSenha } from "./usuarios.js";
 
 const INTERVALO_ATUALIZACAO_MS = 5000;
-const PAGINAS_DO_TECNICO = ["tecnico", "dashboard", "energia"];
+const PAGINAS_DO_TECNICO = ["tecnico", "dashboard", "energia", "conta", "chamado"];
 const TITULOS = {
   dashboard: "Dashboard geral",
   monitoramento: "Mapa inteligente",
@@ -19,23 +22,33 @@ const TITULOS = {
   relatorios: "Relatórios",
   alertas: "Alertas",
   tecnico: "App mobile do técnico",
+  usuarios: "Usuários",
+  conta: "Minha conta",
+  chamado: "Chamado",
 };
 
 const podeAbrir = (pagina) => ehGestor() || PAGINAS_DO_TECNICO.includes(pagina);
 
 function navegar(pagina) {
   if (!podeAbrir(pagina)) return avisar("Área restrita ao gestor");
+  cancelarEscolha();
+  if (pagina !== "chamado") estado.chamadoAbertoId = estado.chamadoAberto = null;
   document.querySelectorAll(".section").forEach((s) => s.classList.toggle("active", s.id === pagina));
   document.querySelectorAll(".nav").forEach((b) => b.classList.toggle("active", b.dataset.page === pagina));
   $("pageTitle").textContent = TITULOS[pagina];
   desenharTelas();
   refreshMapSize();
   setTimeout(renderEnergyCharts, 120);
+  if (pagina === "relatorios") carregarRelatorio().catch(tratarErro);
 }
 
 /* ---------- Sessão ---------- */
 
 async function abrirSistema(usuario) {
+  $("loginForm").classList.toggle("hidden", usuario.trocarSenha);
+  $("firstPasswordForm").classList.toggle("hidden", !usuario.trocarSenha);
+  if (usuario.trocarSenha) return avisar("Crie a sua senha para continuar");
+
   estado.usuario = usuario;
   await carregarDados();
   const perfil = ehGestor() ? "Gestor" : "Técnico";
@@ -52,7 +65,12 @@ async function abrirSistema(usuario) {
 function sair() {
   sessao.encerrar();
   limparEstado();
-  $("password").value = "";
+  esquecerFotos();
+  fecharDialogo();
+  cancelarEscolha();
+  document.querySelectorAll("form").forEach((formulario) => formulario.reset());
+  $("firstPasswordForm").classList.add("hidden");
+  $("loginForm").classList.remove("hidden");
   $("app").classList.add("hidden");
   $("login").classList.remove("hidden");
 }
@@ -75,6 +93,9 @@ $("loginForm").addEventListener("submit", async (evento) => {
   }
 });
 $("logoutBtn").addEventListener("click", sair);
+$("firstPasswordExit").addEventListener("click", sair);
+iniciarFormularioDeSenha("firstPasswordForm", { aoTrocar: abrirSistema, aoFalhar: tratarErro });
+iniciarFormularioDeSenha("passwordForm", { aoTrocar: () => avisar("Senha alterada"), aoFalhar: tratarErro });
 
 /* ---------- Cliques ---------- */
 
@@ -86,6 +107,12 @@ function abrirNoMapa(id) {
 
 const acoesDeTela = {
   localizarPoste: abrirNoMapa,
+  async abrirChamado(id) {
+    estado.chamadoAbertoId = id;
+    await carregarDados();
+    navegar("chamado");
+  },
+  voltarDoChamado: () => navegar(ehGestor() ? "manutencao" : "tecnico"),
   abrirOrdem(id) {
     estado.chamadoSelecionado = id;
     appTecnico();
@@ -105,7 +132,7 @@ document.addEventListener("click", async (evento) => {
   const { action, id } = alvo.dataset;
   alvo.disabled = true; // evita clique duplo enquanto a API responde
   try {
-    await (acoesDeTela[action] ?? acoes[action])(Number(id));
+    await (acoesDeTela[action] ?? acoes[action])(Number(id), alvo);
   } catch (erro) {
     tratarErro(erro);
   } finally {
@@ -138,7 +165,11 @@ async function atualizarPeriodicamente() {
     } catch (erro) {
       semConexao = erro.status === 0 || erro.status >= 500;
       if (semConexao) avisar(erro.message, { fixo: true });
-      else tratarErro(erro);
+      else {
+        // A conta foi desativada, mudou de perfil ou recebeu nova senha.
+        if (erro.status === 403) sair();
+        tratarErro(erro);
+      }
     }
   }
   setTimeout(atualizarPeriodicamente, INTERVALO_ATUALIZACAO_MS);
@@ -155,7 +186,8 @@ iniciarMapa({
   aoFiltrar: tabelaPostes,
 });
 iniciarEnergia();
-iniciarRelatorios();
+iniciarRelatorios({ aoFalhar: tratarErro });
+iniciarChamado({ aoMudar: alterar, aoFalhar: tratarErro });
 if (sessao.existe()) {
   try {
     await abrirSistema(await api.usuarioAtual());
