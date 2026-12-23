@@ -307,6 +307,45 @@ O sistema será aberto no navegador.
 
 ---
 
+### 🐳 Opção 3 — API e banco com Docker
+
+Requer apenas Git e Docker Desktop aberto.
+
+```bash
+docker compose up --build
+```
+
+| Endereço | O que é |
+|---|---|
+| http://localhost:8080 | Site |
+| http://localhost:3000/api/docs | Documentação interativa da API |
+| `localhost:5432` | PostgreSQL (usuário, senha e banco: `firefly`) |
+
+Usuários da API: `carlos@firefly.local` (gestor), `rafael@firefly.local` e `equipe@firefly.local` (técnicos). Senha: `demo123`.
+
+> 🚧 **Em construção:** o site ainda usa o `localStorage`. A ligação das telas com a API é a próxima etapa.
+
+**Banco de dados:** cada pessoa tem o seu, na própria máquina. O que o time compartilha pelo Git é a estrutura, em `api/src/banco/migrations`. Para mudar uma tabela, crie uma nova migration, registre-a em `data-source.ts` e atualize a entidade. Nunca edite uma migration já enviada.
+
+**Comandos úteis:**
+
+```bash
+docker compose down       # para tudo e mantém os dados
+docker compose down -v    # para tudo e APAGA os dados do banco
+cd api && npm ci && npm test   # testa as regras de chamados
+npm run test:api          # testa a API em execução (cria chamados no banco)
+```
+
+Para mudar senha, portas ou abrir na rede local, copie `.env.example` para `.env`.
+
+**Organização da API** (`api/src/modules`):
+
+- `identidade`: usuários, login e permissões.
+- `ativos`: postes.
+- `manutencao`: chamados. `domain` tem as regras puras, `application` os casos de uso, `infra` as tabelas e `http` as rotas.
+
+---
+
 ## 🔐 Acesso Demonstrativo
 
 | Perfil | Persona | Senha |
