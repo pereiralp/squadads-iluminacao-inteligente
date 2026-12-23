@@ -76,9 +76,12 @@ Desenvolver uma solução tecnológica que demonstre como a automação, a anál
 | 💡 **Iluminação** | Acompanhamento do funcionamento das luminárias |
 | ☀️ **Energia Solar** | Indicadores de consumo, geração e economia |
 | 🛠️ **Manutenção** | Criação, aprovação e acompanhamento de chamados |
-| 📑 **Relatórios** | Consulta e exportação de dados |
+| 📑 **Relatórios** | Tempo de reparo, postes que mais falham e desempenho por técnico |
 | 🚨 **Alertas** | Identificação de falhas e ocorrências |
-| 📱 **App Técnico** | Interface demonstrativa para execução dos atendimentos |
+| 📱 **App Técnico** | Execução dos atendimentos pelo celular |
+| 📄 **Página do chamado** | Linha do tempo, comentários e fotos de antes e depois |
+| 📍 **Cadastro de postes** | Criar, editar e mover postes clicando no mapa |
+| 👥 **Usuários** | O gestor cria contas e define senhas provisórias |
 
 ### 🗺️ Monitoramento Inteligente
 
@@ -262,6 +265,10 @@ squadads-iluminacao-inteligente/
 │   ├── estado.js         dados carregados em memória
 │   ├── telas.js          desenha as telas
 │   ├── acoes.js          o que cada botão faz
+│   ├── chamado.js        página do chamado
+│   ├── postes.js         cadastro de postes
+│   ├── usuarios.js       contas e senhas
+│   ├── dialogo.js        janelas com formulário
 │   ├── mapa.js           mapa e filtros
 │   ├── energia.js        gráficos simulados
 │   └── relatorios.js     exportações
@@ -293,38 +300,7 @@ docker compose up --build
 
 **3. Abra http://localhost:8080** e entre com um dos usuários da seção [Acesso Demonstrativo](#-acesso-demonstrativo).
 
-Depois de um `git pull`, rode `docker compose down` e o comando acima de novo. Os dados são mantidos e a estrutura do banco é atualizada sozinha.
-
-| Endereço | O que é |
-|---|---|
-| http://localhost:8080 | Site |
-| http://localhost:3000/api/docs | Documentação interativa da API |
-| `localhost:5432` | PostgreSQL (usuário, senha e banco: `firefly`) |
-
-**Banco de dados:** cada pessoa tem o seu, na própria máquina. O que o time compartilha pelo Git é a estrutura, em `api/src/banco/migrations`. Para mudar uma tabela, crie uma nova migration, registre-a em `data-source.ts` e atualize a entidade. Nunca edite uma migration já enviada.
-
-**Comandos úteis:**
-
-```bash
-docker compose down       # para tudo e mantém os dados
-docker compose down -v    # para tudo e APAGA os dados do banco
-cd api && npm ci && npm test   # testa as regras de chamados
-npm run test:api          # testa a API em execução (cria chamados no banco)
-```
-
-Para mudar senha, portas ou abrir na rede local, copie `.env.example` para `.env`.
-
-**Problemas comuns:**
-
-- `port is already allocated`: outro programa usa a porta. Mude `SITE_PORTA`, `API_PORTA` ou `BANCO_PORTA` no `.env`.
-- `failed to connect to the docker API`: abra o Docker Desktop e espere ele iniciar.
-- `failed to execute bake` no Git Bash: use o PowerShell.
-
-**Organização da API** (`api/src/modules`):
-
-- `identidade`: usuários, login e permissões.
-- `ativos`: postes.
-- `manutencao`: chamados. `domain` tem as regras puras, `application` os casos de uso, `infra` as tabelas e `http` as rotas.
+📘 **Vai desenvolver?** O [Guia para desenvolvedores](GUIA-DEV.md) explica comandos, organização do código, banco, testes e problemas comuns.
 
 ---
 
@@ -380,7 +356,7 @@ Esses recursos permitem testar diferentes cenários sem modificar os dados de um
 Por se tratar de um projeto acadêmico, existem algumas limitações:
 
 - Não há integração com sensores IoT físicos.
-- Não há cadastro de usuários nem troca de senha pela tela.
+- Não há recuperação de senha por e-mail: o gestor define uma provisória.
 - Cada instalação tem o próprio banco.
 - As posições dos postes são aproximadas.
 - Os indicadores energéticos são simulados.
@@ -397,7 +373,7 @@ O Squad ADS poderá evoluir com:
 
 - 🔌 Integração com sensores IoT reais.
 - 🗄️ Hospedagem da API e do banco.
-- 🔐 Cadastro de usuários e recuperação de senha.
+- 🔐 Recuperação de senha por e-mail.
 - 📍 Cadastro oficial de postes e usuários.
 - ⚡ Monitoramento em tempo real.
 - 🛣️ Rotas de atendimento e geolocalização.
