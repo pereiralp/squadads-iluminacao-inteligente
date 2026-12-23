@@ -1,3 +1,4 @@
+import { RegraVioladaError, SemPermissaoError } from '../../../comum/erros.js';
 import type { StatusPoste } from '../../ativos/domain/status-poste.js';
 import type { Ator, Perfil } from '../../identidade/domain/ator.js';
 
@@ -57,12 +58,10 @@ export interface Resultado {
   poste?: MudancaPoste;
 }
 
-export class RegraVioladaError extends Error {}
-export class SemPermissaoError extends Error {}
-
 const FLUXO: Record<Acao['tipo'], { perfil: Perfil; de: StatusChamado[]; para: StatusChamado }> = {
   aprovar: { perfil: 'gestor', de: ['aguardando'], para: 'aprovado' },
-  reatribuir: { perfil: 'gestor', de: ['aprovado'], para: 'aprovado' },
+  // Volta para "aprovado": quem assume precisa iniciar o próprio atendimento.
+  reatribuir: { perfil: 'gestor', de: ['aprovado', 'em_atendimento', 'pendente_peca'], para: 'aprovado' },
   rejeitar: { perfil: 'gestor', de: ['aguardando'], para: 'rejeitado' },
   cancelar: { perfil: 'gestor', de: ['aguardando', 'aprovado'], para: 'cancelado' },
   iniciar: { perfil: 'tecnico', de: ['aprovado'], para: 'em_atendimento' },
@@ -90,7 +89,8 @@ export function executarAcao(chamado: EstadoChamado, acao: Acao, ator: Ator, ago
     case 'aprovar':
       return { chamado: { status, tecnicoId: acao.tecnicoId, aprovadoEm: agora } };
     case 'reatribuir':
-      return { chamado: { status, tecnicoId: acao.tecnicoId } };
+      if (acao.tecnicoId === chamado.tecnicoId) throw new RegraVioladaError('O chamado já está com este técnico');
+      return { chamado: { status, tecnicoId: acao.tecnicoId, motivo: '' } };
     case 'rejeitar':
       return {
         chamado: { status, motivo: acao.motivo || 'Não aprovado pelo gestor' },

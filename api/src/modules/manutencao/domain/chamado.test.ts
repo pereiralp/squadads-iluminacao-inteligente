@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { RegraVioladaError, SemPermissaoError } from '../../../comum/erros.js';
 import {
   executarAcao,
-  RegraVioladaError,
-  SemPermissaoError,
   STATUS_CHAMADO,
   type Acao,
   type EstadoChamado,
@@ -35,7 +34,7 @@ test('fluxo completo: aprovar, iniciar, pausar, retomar e finalizar', () => {
 test('cada ação só é aceita a partir dos status permitidos', () => {
   const casos: [Acao, StatusChamado[]][] = [
     [{ tipo: 'aprovar', tecnicoId: 2 }, ['aguardando']],
-    [{ tipo: 'reatribuir', tecnicoId: 3 }, ['aprovado']],
+    [{ tipo: 'reatribuir', tecnicoId: 3 }, ['aprovado', 'em_atendimento', 'pendente_peca']],
     [{ tipo: 'rejeitar' }, ['aguardando']],
     [{ tipo: 'cancelar' }, ['aguardando', 'aprovado']],
     [{ tipo: 'iniciar' }, ['aprovado']],
@@ -58,6 +57,10 @@ test('perfil errado ou outro técnico não pode agir', () => {
   assert.throws(() => executarAcao(em('aguardando'), { tipo: 'aprovar', tecnicoId: 2 }, tecnico, agora), SemPermissaoError);
   assert.throws(() => executarAcao(em('aprovado'), { tipo: 'iniciar' }, gestor, agora), SemPermissaoError);
   assert.throws(() => executarAcao(em('aprovado', 99), { tipo: 'iniciar' }, tecnico, agora), SemPermissaoError);
+});
+
+test('reatribuir exige um técnico diferente', () => {
+  assert.throws(() => executarAcao(em('aprovado'), { tipo: 'reatribuir', tecnicoId: 2 }, gestor, agora), RegraVioladaError);
 });
 
 test('não finaliza com checklist incompleto', () => {

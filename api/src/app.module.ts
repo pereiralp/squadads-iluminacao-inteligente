@@ -6,6 +6,7 @@ import { AtivosModule } from './modules/ativos/ativos.module.js';
 import { Publico } from './modules/identidade/autenticacao.js';
 import { IdentidadeModule } from './modules/identidade/identidade.module.js';
 import { ManutencaoModule } from './modules/manutencao/manutencao.module.js';
+import { RelatoriosModule } from './modules/relatorios/relatorios.module.js';
 
 @Controller('saude')
 class SaudeController {
@@ -20,7 +21,7 @@ class SaudeController {
 }
 
 @Module({
-  imports: [TypeOrmModule.forRoot(opcoesBanco), IdentidadeModule, AtivosModule, ManutencaoModule],
+  imports: [TypeOrmModule.forRoot(opcoesBanco), IdentidadeModule, AtivosModule, ManutencaoModule, RelatoriosModule],
   controllers: [SaudeController],
 })
 export class AppModule {}

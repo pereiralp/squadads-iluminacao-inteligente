@@ -4,8 +4,9 @@ import { APP_GUARD } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AutenticacaoGuard } from './autenticacao.js';
-import { IdentidadeController } from './identidade.controller.js';
+import { ContaController, UsuariosController } from './identidade.controller.js';
 import { Usuario } from './usuario.entity.js';
+import { UsuariosService } from './usuarios.service.js';
 
 @Module({
   imports: [
@@ -16,7 +17,7 @@ import { Usuario } from './usuario.entity.js';
       signOptions: { expiresIn: '8h' },
     }),
   ],
-  controllers: [IdentidadeController],
-  providers: [{ provide: APP_GUARD, useClass: AutenticacaoGuard }],
+  controllers: [ContaController, UsuariosController],
+  providers: [UsuariosService, { provide: APP_GUARD, useClass: AutenticacaoGuard }],
 })
 export class IdentidadeModule {}

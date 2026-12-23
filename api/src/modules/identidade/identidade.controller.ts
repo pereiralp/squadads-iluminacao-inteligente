@@ -1,59 +1,62 @@
-import { Body, Controller, Get, HttpCode, Post, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { ApiBearerAuth, ApiProperty, ApiTags } from '@nestjs/swagger';
-import { InjectRepository } from '@nestjs/typeorm';
-import { IsEmail, IsString, MaxLength } from 'class-validator';
-import { Repository } from 'typeorm';
-import { Publico, SomentePerfil, UsuarioAtual } from './autenticacao.js';
+import { Body, Controller, Get, HttpCode, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { AceitaSenhaProvisoria, Publico, SomentePerfil, UsuarioAtual } from './autenticacao.js';
 import type { Ator } from './domain/ator.js';
-import { conferirSenha } from './senha.js';
-import { Usuario } from './usuario.entity.js';
+import { CriarUsuarioDto, EditarUsuarioDto, LoginDto, SenhaProvisoriaDto, TrocarSenhaDto } from './identidade.dto.js';
+import { UsuariosService } from './usuarios.service.js';
 
-class LoginDto {
-  @ApiProperty({ example: 'carlos@firefly.local' })
-  @IsEmail()
-  email: string;
-
-  @ApiProperty({ example: 'demo123' })
-  @IsString()
-  @MaxLength(200)
-  senha: string;
-}
-
-@ApiTags('Identidade')
+@ApiTags('Minha conta')
 @ApiBearerAuth()
-@Controller()
-export class IdentidadeController {
-  constructor(
-    @InjectRepository(Usuario) private readonly usuarios: Repository<Usuario>,
-    private readonly jwt: JwtService,
-  ) {}
+@Controller('auth')
+export class ContaController {
+  constructor(private readonly usuarios: UsuariosService) {}
 
   @Publico()
-  @Post('auth/login')
+  @Post('login')
   @HttpCode(200)
-  async login(@Body() { email, senha }: LoginDto) {
-    const usuario = await this.usuarios.findOne({
-      where: { email: email.toLowerCase() },
-      select: { id: true, nome: true, email: true, perfil: true, senhaHash: true },
-    });
-    if (!usuario || !(await conferirSenha(senha, usuario.senhaHash))) {
-      throw new UnauthorizedException('E-mail ou senha incorretos');
-    }
-    const { senhaHash: _, ...dados } = usuario;
-    return { token: await this.jwt.signAsync({ sub: usuario.id, perfil: usuario.perfil }), usuario: dados };
+  login(@Body() { email, senha }: LoginDto) {
+    return this.usuarios.entrar(email, senha);
   }
 
-  @Get('auth/eu')
-  async eu(@UsuarioAtual() ator: Ator) {
-    const usuario = await this.usuarios.findOneBy({ id: ator.id });
-    if (!usuario) throw new UnauthorizedException('Usuário não existe mais');
-    return usuario;
+  @AceitaSenhaProvisoria()
+  @Get('eu')
+  eu(@UsuarioAtual() ator: Ator) {
+    return this.usuarios.buscar(ator.id);
   }
 
-  @SomentePerfil('gestor')
-  @Get('tecnicos')
-  tecnicos() {
-    return this.usuarios.find({ where: { perfil: 'tecnico' }, order: { nome: 'ASC' } });
+  @AceitaSenhaProvisoria()
+  @Post('senha')
+  @HttpCode(200)
+  trocarSenha(@Body() { senhaAtual, novaSenha }: TrocarSenhaDto, @UsuarioAtual() ator: Ator) {
+    return this.usuarios.trocarPropriaSenha(ator, senhaAtual, novaSenha);
+  }
+}
+
+@ApiTags('Usuários')
+@ApiBearerAuth()
+@SomentePerfil('gestor')
+@Controller('usuarios')
+export class UsuariosController {
+  constructor(private readonly usuarios: UsuariosService) {}
+
+  @Get()
+  listar() {
+    return this.usuarios.listar();
+  }
+
+  @Post()
+  criar(@Body() dados: CriarUsuarioDto) {
+    return this.usuarios.criar(dados);
+  }
+
+  @Patch(':id')
+  editar(@Param('id', ParseIntPipe) id: number, @Body() dados: EditarUsuarioDto, @UsuarioAtual() ator: Ator) {
+    return this.usuarios.editar(id, dados, ator);
+  }
+
+  @Post(':id/senha')
+  @HttpCode(200)
+  definirSenha(@Param('id', ParseIntPipe) id: number, @Body() { senha }: SenhaProvisoriaDto, @UsuarioAtual() ator: Ator) {
+    return this.usuarios.definirSenhaProvisoria(id, senha, ator);
   }
 }

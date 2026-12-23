@@ -16,11 +16,6 @@ export class ChamadosController {
     return this.chamados.listar(ator, filtros);
   }
 
-  @Get('chamados/:id')
-  buscar(@Param('id', ParseIntPipe) id: number, @UsuarioAtual() ator: Ator) {
-    return this.chamados.buscar(id, ator);
-  }
-
   @SomentePerfil('gestor')
   @Post('chamados')
   abrir(@Body() dados: AbrirChamadoDto, @UsuarioAtual() ator: Ator) {

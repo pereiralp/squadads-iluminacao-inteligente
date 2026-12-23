@@ -1,11 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, In, Not, type EntityManager } from 'typeorm';
+import { RegraVioladaError } from '../../../comum/erros.js';
 import { Poste } from '../../ativos/poste.entity.js';
 import type { Ator } from '../../identidade/domain/ator.js';
 import { Usuario } from '../../identidade/usuario.entity.js';
 import {
   executarAcao,
-  RegraVioladaError,
   STATUS_ENCERRADOS,
   type Acao,
   type Prioridade,
@@ -14,30 +14,31 @@ import {
 import { Chamado } from '../infra/chamado.entity.js';
 import { HistoricoChamado } from '../infra/historico.entity.js';
 
+/** Poste e técnico junto do chamado, sem expor o restante da conta do técnico. */
+const COM_POSTE_E_TECNICO = {
+  relations: { poste: true, tecnico: true },
+  select: { tecnico: { id: true, nome: true } },
+} as const;
+
 @Injectable()
 export class ChamadosService {
   constructor(private readonly banco: DataSource) {}
 
   listar(ator: Ator, filtros: { status?: StatusChamado; prioridade?: Prioridade }) {
     return this.banco.getRepository(Chamado).find({
+      ...COM_POSTE_E_TECNICO,
       where: { ...filtros, ...this.visiveisPara(ator) },
-      relations: { poste: true, tecnico: true },
       order: { id: 'DESC' },
     });
   }
 
   async buscar(id: number, ator: Ator) {
     const chamado = await this.banco.getRepository(Chamado).findOne({
+      ...COM_POSTE_E_TECNICO,
       where: { id, ...this.visiveisPara(ator) },
-      relations: { poste: true, tecnico: true },
     });
     if (!chamado) throw new NotFoundException(`Chamado ${id} não encontrado`);
-    const historico = await this.banco.getRepository(HistoricoChamado).find({
-      where: { chamadoId: id },
-      relations: { usuario: true },
-      order: { id: 'ASC' },
-    });
-    return { ...chamado, historico };
+    return chamado;
   }
 
   async abrirManual(dados: { posteId: number; problema: string; prioridade: Prioridade }, ator: Ator) {
@@ -105,9 +106,12 @@ export class ChamadosService {
   }
 
   private async exigirTecnico(tx: EntityManager, id: number) {
-    if (!(await tx.existsBy(Usuario, { id, perfil: 'tecnico' }))) {
-      throw new BadRequestException(`Técnico ${id} não encontrado`);
-    }
+    // O bloqueio impede atribuir um chamado a alguém que está sendo desativado neste instante.
+    const tecnico = await tx.findOne(Usuario, {
+      where: { id, perfil: 'tecnico', ativo: true },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!tecnico) throw new BadRequestException('Escolha um técnico ativo');
   }
 
   /** O técnico só enxerga os chamados atribuídos a ele. */
